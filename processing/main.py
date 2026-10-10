@@ -1,0 +1,115 @@
+"""
+main.py
+-------
+FireGuard Processing Node — Entry Point
+
+Run from the project root:
+    python processing/main.py
+
+Phase 1: Stream → Detect → Visualise → Log
+Phase 3: + Map coords → Build command → Dispatch to ESP32
+
+Toggle phases via config.yaml (communication.mode = "none" disables dispatch).
+"""
+
+import sys
+import os
+import cv2
+import yaml
+
+# Make sure imports resolve when running from project root
+sys.path.insert(0, os.path.dirname(__file__))
+
+from detector        import FireDetector
+from stream_receiver import StreamReceiver
+from visualizer      import Visualizer
+from logger          import DetectionLogger
+# Phase 3+ — imported but only used if dispatch is enabled
+from coordinate_mapper  import CoordinateMapper
+from command_builder    import build_command, safe_command
+
+
+def load_config(path: str = "config.yaml") -> dict:
+    with open(path, "r") as f:
+        return yaml.safe_load(f)
+
+
+def get_dispatcher(cfg: dict):
+    """Return the appropriate dispatcher based on config, or None for Phase 1."""
+    mode = cfg["communication"]["mode"].lower()
+    if mode == "serial":
+        from serial_dispatcher import SerialDispatcher
+        d = SerialDispatcher()
+        d.open()
+        return d
+    elif mode == "udp":
+        from udp_dispatcher import UDPDispatcher
+        d = UDPDispatcher()
+        d.open()
+        return d
+    else:
+        # mode = "none" → Phase 1, no hardware needed
+        return None
+
+
+def main():
+    config_path = "config.yaml"
+    cfg         = load_config(config_path)
+
+    # --- Initialise components ---
+    stream     = StreamReceiver(config_path)
+    detector   = FireDetector(config_path)
+    visualizer = Visualizer()
+    logger     = DetectionLogger(config_path)
+    mapper     = CoordinateMapper(config_path)
+    dispatcher = get_dispatcher(cfg)
+
+    stream.open()
+    print("[INFO] FireGuard running. Press 'q' to quit.")
+
+    try:
+        while True:
+            ok, frame = stream.read()
+            if not ok:
+                print("[INFO] Stream ended or no frame received.")
+                break
+
+            # --- Core pipeline ---
+            detections = detector.detect(frame)
+            visualizer.draw(frame, detections)
+            logger.log(detections)
+
+            # --- Phase 3+: dispatch targeting command ---
+            if dispatcher is not None:
+                if detections:
+                    # Use the highest-confidence detection for targeting
+                    best = max(detections, key=lambda d: d["confidence"])
+                    cx, cy = best["centroid"]
+                    pan, tilt = mapper.pixel_to_angles(cx, cy)
+                    command = build_command(pan, tilt, pump=True)
+                else:
+                    command = safe_command()   # centre + pump off
+
+                dispatcher.send(command)
+
+            # --- Display ---
+            cv2.imshow("FireGuard — Live Detection", frame)
+            if cv2.waitKey(1) & 0xFF == ord("q"):
+                print("[INFO] Quit requested.")
+                break
+
+    except KeyboardInterrupt:
+        print("\n[INFO] Interrupted by user.")
+
+    finally:
+        stream.release()
+        logger.close()
+        if dispatcher:
+            dispatcher.send(safe_command())   # safe state before closing
+            dispatcher.close()
+        cv2.destroyAllWindows()
+        print("[INFO] Shutdown complete.")
+
+
+if __name__ == "__main__":
+    main()

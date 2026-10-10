@@ -1,0 +1,44 @@
+# ============================================================
+#  FireGuard — Central Configuration
+#  Edit this file to change settings without touching code.
+# ============================================================
+
+# --- Model ---
+model:
+  path: "processing/models/fire_model.pt"   # Path to your .pt weights file
+  confidence_threshold: 0.45               # Min confidence to count as fire (0-1)
+  iou_threshold: 0.45                       # Non-max suppression overlap threshold
+  imgsz: 640                                # Inference image size (pixels)
+  device: ""                                # "" = auto (GPU if available, else CPU)
+
+# --- Stream / Input ---
+stream:
+  source: 0                # 0 = laptop webcam | "http://IP:81/stream" = ESP32-CAM
+  width: 640
+  height: 480
+  fps_target: 30
+
+# --- Communication (Phase 3+) ---
+communication:
+  mode: "serial"           # "serial" or "udp"
+  serial_port: "COM3"      # Windows: COM3 | Linux: /dev/ttyUSB0
+  serial_baud: 115200
+  udp_ip: "192.168.1.100"  # IP of ESP32 actuator
+  udp_port: 5005
+
+# --- Servo / Camera FOV (Phase 3+) ---
+targeting:
+  frame_width: 640         # Must match stream.width
+  frame_height: 480        # Must match stream.height
+  pan_min_angle: 0
+  pan_max_angle: 180
+  tilt_min_angle: 30       # Limit tilt range to protect hardware
+  tilt_max_angle: 150
+  camera_hfov: 60          # Horizontal field of view of camera (degrees)
+  camera_vfov: 45          # Vertical field of view of camera (degrees)
+
+# --- Logging ---
+logging:
+  log_to_file: true
+  log_path: "processing/logs/detections.csv"
+  console_level: "INFO"

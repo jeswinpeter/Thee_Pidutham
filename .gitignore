@@ -1,2 +1,38 @@
 .env
 .directory
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+venv/
+.venv/
+
+# YOLO model weights (too large for git — see processing/models/README.md)
+*.pt
+*.onnx
+*.tflite
+
+# YOLO training output
+runs/
+
+# Detection logs
+processing/logs/
+
+# Arduino build artifacts
+**/.arduino_cache/
+**/build/
+**/*.elf
+**/*.bin
+**/*.hex
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp
