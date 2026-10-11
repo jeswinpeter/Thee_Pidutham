@@ -64,8 +64,10 @@ def main():
     mapper     = CoordinateMapper(config_path)
     dispatcher = get_dispatcher(cfg)
 
+    window_title = "FireGuard - Live Detection"
+
     stream.open()
-    print("[INFO] FireGuard running. Press 'q' to quit.")
+    print("[INFO] FireGuard running. Press 'q' or close the window to quit.")
 
     try:
         while True:
@@ -93,8 +95,9 @@ def main():
                 dispatcher.send(command)
 
             # --- Display ---
-            cv2.imshow("FireGuard — Live Detection", frame)
-            if cv2.waitKey(1) & 0xFF == ord("q"):
+            cv2.imshow(window_title, frame)
+            key = cv2.waitKey(1) & 0xFF
+            if key == ord("q") or cv2.getWindowProperty(window_title, cv2.WND_PROP_VISIBLE) < 1:
                 print("[INFO] Quit requested.")
                 break
 

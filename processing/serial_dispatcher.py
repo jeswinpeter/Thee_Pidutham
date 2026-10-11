@@ -42,12 +42,16 @@ class SerialDispatcher:
         self._ser  = None
 
     def open(self):
-        self._ser = serial.Serial(self.port, self.baud, timeout=1)
+        self._ser = serial.Serial(self.port, self.baud, timeout=1, write_timeout=0.1)
         print(f"[INFO] Serial opened: {self.port} @ {self.baud} baud")
 
     def send(self, command: str):
         if self._ser and self._ser.is_open:
-            self._ser.write(command.encode("ascii"))
+            try:
+                self._ser.write(command.encode("ascii"))
+            except (serial.SerialTimeoutException, serial.SerialException) as e:
+                # Do not block or crash the video loop if serial device stops responding
+                pass
 
     def close(self):
         if self._ser:

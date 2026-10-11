@@ -37,7 +37,11 @@ class StreamReceiver:
 
     def open(self):
         """Open the video source. Raises RuntimeError if it fails."""
-        self.cap = cv2.VideoCapture(self.source)
+        # On Windows, use DirectShow (CAP_DSHOW) for webcams to prevent MSMF buffering/delays
+        if isinstance(self.source, int):
+            self.cap = cv2.VideoCapture(self.source, cv2.CAP_DSHOW)
+        else:
+            self.cap = cv2.VideoCapture(self.source)
 
         if not self.cap.isOpened():
             raise RuntimeError(

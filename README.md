@@ -22,6 +22,16 @@ The project is split into three main nodes:
 *   **Firmware:** Arduino C++ (ESP-IDF / Arduino framework)
 *   **Configuration:** PyYAML
 
+## 🚀 Quick Start
+
+Run the following commands in PowerShell from the project root:
+
+```powershell
+.\setup.ps1                        # create venv + install deps (once)
+.\.venv\Scripts\Activate.ps1       # activate (every session)
+python processing/main.py          # run
+```
+
 ## 📂 Project Structure
 
 ```text
