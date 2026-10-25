@@ -3,39 +3,73 @@
 #  Edit this file to change settings without touching code.
 # ============================================================
 
-# --- Model ---
+# --- Model Configuration ---
 model:
-  path: "processing/models/fire_model.pt"   # Path to your .pt weights file
-  confidence_threshold: 0.45               # Min confidence to count as fire (0-1)
+  path: "processing/models/fire_model.pt"   # Path to custom trained YOLO .pt weights
+  confidence_threshold: 0.45               # Min confidence to count as fire (0.0 - 1.0)
   iou_threshold: 0.45                       # Non-max suppression overlap threshold
   imgsz: 640                                # Inference image size (pixels)
   device: ""                                # "" = auto (GPU if available, else CPU)
+  # List of class names or class IDs recognized as fire
+  fire_classes: ["fire", "flame"]
+  # Optional: smoke classes if supported by your model (smoke requires smoke-labelled data)
+  smoke_classes: ["smoke"]
+  # If true, allows running in diagnostic/demo mode with a general model for code verification
+  # WARNING: When true, the system will explicitly warn that the model is NOT a real fire detector.
+  allow_demo_fallback: false
 
-# --- Stream / Input ---
+# --- Stream / Camera Input ---
 stream:
-  source: 0                # 0 = laptop webcam | "http://IP:81/stream" = ESP32-CAM
+  source_type: "webcam"    # "webcam", "ip_camera", "rtsp", or "file"
+  # Webcam: 0, 1, 2...
+  # Phone IP Camera: "http://<PHONE_IP>:8080/video" (IP Webcam Android)
+  # iPhone Stream: "http://<IP>:4747/video" (DroidCam) or RTSP URL
+  # ESP32-CAM: "http://<ESP32_IP>:81/stream"
+  source: 0
   width: 640
   height: 480
   fps_target: 30
+  reconnect_enabled: true
+  reconnect_delay_seconds: 2
+  max_reconnect_attempts: 10
+  buffer_size: 1           # 1 = low latency (drops stale queued frames)
 
-# --- Communication (Phase 3+) ---
+# --- Target Tracking & Confirmation Safety ---
+tracking:
+  min_confidence: 0.50             # Minimum confidence for confirmed targeting
+  confirm_consecutive_frames: 3    # Frames of consistent detection required to confirm fire
+  persistence_frames: 5            # Frames to hold lock if target is momentarily obscured
+  max_activation_duration_sec: 5.0 # Maximum continuous pump activation (prevents flooding)
+  cooldown_duration_sec: 2.0       # Mandatory rest period between pump activations
+  armed_by_default: false          # Safe by default: pump is electrically locked until armed
+
+# --- Hardware Communication ---
 communication:
-  mode: "serial"           # "serial" or "udp"
+  mode: "serial"           # "serial", "udp", or "none" (laptop-only mode)
+  simulation: true         # Set true for laptop testing without physical ESP32
   serial_port: "COM3"      # Windows: COM3 | Linux: /dev/ttyUSB0
   serial_baud: 115200
-  udp_ip: "192.168.1.100"  # IP of ESP32 actuator
+  udp_ip: "192.168.1.100"  # IP of ESP32 actuator node
   udp_port: 5005
+  send_rate_hz: 10         # Maximum command transmission rate (Hz) to avoid flooding
+  deadband_degrees: 1.0    # Minimum angle change to transmit new servo packet
 
-# --- Servo / Camera FOV (Phase 3+) ---
+# --- Servo / Camera Calibration ---
 targeting:
-  frame_width: 640         # Must match stream.width
-  frame_height: 480        # Must match stream.height
-  pan_min_angle: 0
-  pan_max_angle: 180
-  tilt_min_angle: 30       # Limit tilt range to protect hardware
-  tilt_max_angle: 150
-  camera_hfov: 60          # Horizontal field of view of camera (degrees)
-  camera_vfov: 45          # Vertical field of view of camera (degrees)
+  frame_width: 640         # Must match camera frame width
+  frame_height: 480        # Must match camera frame height
+  pan_min_angle: 0         # Minimum physical pan servo angle (degrees)
+  pan_max_angle: 180       # Maximum physical pan servo angle (degrees)
+  tilt_min_angle: 30       # Minimum physical tilt servo angle (degrees)
+  tilt_max_angle: 150      # Maximum physical tilt servo angle (degrees)
+  pan_center_angle: 90.0   # Center resting position for pan (degrees)
+  tilt_center_angle: 90.0  # Center resting position for tilt (degrees)
+  camera_hfov: 60.0        # Camera Horizontal Field of View (degrees)
+  camera_vfov: 45.0        # Camera Vertical Field of View (degrees)
+  invert_pan: false        # Invert pan direction if servo moves opposite to target
+  invert_tilt: true        # Invert tilt direction (pixel down = tilt down/up depending on mount)
+  pan_trim_deg: 0.0        # Fine calibration offset for pan alignment
+  tilt_trim_deg: 0.0       # Fine calibration offset for tilt alignment
 
 # --- Logging ---
 logging:
