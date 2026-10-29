@@ -2,6 +2,8 @@
 # setup.sh — Linux/Mac setup script
 # Run once after cloning: bash setup.sh
 
+set -e
+
 echo -e "\n\033[36m[1/3] Creating virtual environment...\033[0m"
 python3 -m venv .venv
 

@@ -24,8 +24,14 @@ The project is split into three main nodes:
 
 ## 🚀 Quick Start
 
-Run the following commands in PowerShell from the project root:
+### Linux / macOS
+```bash
+./setup.sh                         # create venv + install deps (once)
+source .venv/bin/activate          # activate (every session)
+python processing/main.py          # run
+```
 
+### Windows (PowerShell)
 ```powershell
 .\setup.ps1                        # create venv + install deps (once)
 .\.venv\Scripts\Activate.ps1       # activate (every session)

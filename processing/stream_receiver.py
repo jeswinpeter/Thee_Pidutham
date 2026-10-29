@@ -7,6 +7,7 @@ Wraps OpenCV VideoCapture to provide a unified interface for:
   - ESP32-CAM    (source = "http://192.168.x.x:81/stream")
 """
 
+import sys
 import cv2
 import yaml
 
@@ -39,7 +40,10 @@ class StreamReceiver:
         """Open the video source. Raises RuntimeError if it fails."""
         # On Windows, use DirectShow (CAP_DSHOW) for webcams to prevent MSMF buffering/delays
         if isinstance(self.source, int):
-            self.cap = cv2.VideoCapture(self.source, cv2.CAP_DSHOW)
+            if sys.platform.startswith("win"):
+                self.cap = cv2.VideoCapture(self.source, cv2.CAP_DSHOW)
+            else:
+                self.cap = cv2.VideoCapture(self.source)
         else:
             self.cap = cv2.VideoCapture(self.source)
 

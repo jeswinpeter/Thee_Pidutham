@@ -7,7 +7,7 @@ Run from the project root:
     python processing/main.py
 
 Phase 1: Stream → Detect → Visualise → Log
-Phase 3: + Map coords → Build command → Dispatch to ESP32
+Phase 2: + 4-second confirmation window → Dispatch to ESP32 over WiFi (UDP)
 
 Toggle phases via config.yaml (communication.mode = "none" disables dispatch).
 """
@@ -24,9 +24,10 @@ from detector        import FireDetector
 from stream_receiver import StreamReceiver
 from visualizer      import Visualizer
 from logger          import DetectionLogger
-# Phase 3+ — imported but only used if dispatch is enabled
+# Phase 2+ — imported but only used if dispatch is enabled
 from coordinate_mapper  import CoordinateMapper
 from command_builder    import build_command, safe_command
+from fire_tracker       import FireConfirmTracker
 
 
 def load_config(path: str = "config.yaml") -> dict:
@@ -36,19 +37,31 @@ def load_config(path: str = "config.yaml") -> dict:
 
 def get_dispatcher(cfg: dict):
     """Return the appropriate dispatcher based on config, or None for Phase 1."""
-    mode = cfg["communication"]["mode"].lower()
+    comm = cfg.get("communication", {})
+    mode = comm.get("mode", "none").lower()
     if mode == "serial":
         from serial_dispatcher import SerialDispatcher
-        d = SerialDispatcher()
-        d.open()
-        return d
+        try:
+            d = SerialDispatcher()
+            d.open()
+            return d
+        except Exception as e:
+            print(f"[WARNING] Serial dispatcher could not be opened: {e}")
+            print("[INFO] Continuing in Phase 1 mode (video & detection only, actuator dispatch disabled).")
+            return None
     elif mode == "udp":
         from udp_dispatcher import UDPDispatcher
-        d = UDPDispatcher()
-        d.open()
-        return d
+        try:
+            d = UDPDispatcher()
+            d.open()
+            return d
+        except Exception as e:
+            print(f"[WARNING] UDP dispatcher could not be opened: {e}")
+            print("[INFO] Continuing in Phase 1 mode (video & detection only, actuator dispatch disabled).")
+            return None
     else:
         # mode = "none" → Phase 1, no hardware needed
+        print("[INFO] Hardware dispatch disabled (communication.mode = 'none'). Running in Phase 1.")
         return None
 
 
@@ -62,6 +75,7 @@ def main():
     visualizer = Visualizer()
     logger     = DetectionLogger(config_path)
     mapper     = CoordinateMapper(config_path)
+    tracker    = FireConfirmTracker(config_path, mapper=mapper)
     dispatcher = get_dispatcher(cfg)
 
     window_title = "FireGuard - Live Detection"
@@ -81,14 +95,18 @@ def main():
             visualizer.draw(frame, detections)
             logger.log(detections)
 
-            # --- Phase 3+: dispatch targeting command ---
+            # --- Phase 2+: 4-second confirmation gate → dispatch ---
+            best = (
+                max(detections, key=lambda d: d["confidence"])
+                if detections else None
+            )
+            state = tracker.update(best is not None, best)
+
             if dispatcher is not None:
-                if detections:
-                    # Use the highest-confidence detection for targeting
-                    best = max(detections, key=lambda d: d["confidence"])
-                    cx, cy = best["centroid"]
-                    pan, tilt = mapper.pixel_to_angles(cx, cy)
-                    command = build_command(pan, tilt, pump=True)
+                if state["confirmed"]:
+                    command = build_command(
+                        state["pan"], state["tilt"], pump=True
+                    )
                 else:
                     command = safe_command()   # centre + pump off
 
@@ -107,6 +125,7 @@ def main():
     finally:
         stream.release()
         logger.close()
+        tracker.reset()
         if dispatcher:
             dispatcher.send(safe_command())   # safe state before closing
             dispatcher.close()

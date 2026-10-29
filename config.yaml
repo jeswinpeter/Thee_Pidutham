@@ -20,13 +20,17 @@ stream:
 
 # --- Communication (Phase 3+) ---
 communication:
-  mode: "serial"           # "serial" or "udp"
-  serial_port: "COM3"      # Windows: COM3 | Linux: /dev/ttyUSB0
+  mode: "udp"           # "none" = Phase 1 (no hardware) | "udp" = Phase 2 WiFi | "serial" = wired
+  serial_port: "auto"      # "auto" (auto-detects USB port) | Linux: "/dev/ttyUSB0" | Windows: "COM3"
   serial_baud: 115200
   udp_ip: "192.168.1.100"  # IP of ESP32 actuator
   udp_port: 5005
 
-# --- Servo / Camera FOV (Phase 3+) ---
+# --- Actuation / Confirmation Gate (Phase 2+) ---
+actuation:
+  confirmation_seconds: 4.0   # Seconds fire must be detected continuously before pump activates
+
+# --- Servo / Camera FOV (Phase 2+) ---
 targeting:
   frame_width: 640         # Must match stream.width
   frame_height: 480        # Must match stream.height
