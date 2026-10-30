@@ -104,11 +104,18 @@ def main():
 
             if dispatcher is not None:
                 if state["confirmed"]:
+                    # Fire confirmed: aim servos + activate pump
                     command = build_command(
                         state["pan"], state["tilt"], pump=True
                     )
+                elif best is not None:
+                    # Fire detected but not yet confirmed: track with servos,
+                    # keep pump OFF until the confirmation window completes
+                    command = build_command(
+                        state["pan"], state["tilt"], pump=False
+                    )
                 else:
-                    command = safe_command()   # centre + pump off
+                    command = safe_command()   # no fire: centre + pump off
 
                 dispatcher.send(command)
 

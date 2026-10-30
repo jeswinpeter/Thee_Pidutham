@@ -23,7 +23,7 @@ communication:
   mode: "udp"           # "none" = Phase 1 (no hardware) | "udp" = Phase 2 WiFi | "serial" = wired
   serial_port: "auto"      # "auto" (auto-detects USB port) | Linux: "/dev/ttyUSB0" | Windows: "COM3"
   serial_baud: 115200
-  udp_ip: "192.168.1.100"  # IP of ESP32 actuator
+  udp_ip: "10.181.39.142"  # IP of ESP32 actuator
   udp_port: 5005
 
 # --- Actuation / Confirmation Gate (Phase 2+) ---

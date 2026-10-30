@@ -52,7 +52,7 @@ class FireConfirmTracker:
             cfg = yaml.safe_load(f)
 
         act_cfg = cfg.get("actuation", {})
-        self.threshold: float = float(act_cfg.get("confirmation_seconds", 4.0))
+        self.threshold: float = float(act_cfg.get("confirmation_seconds", 1.0))
         self.mapper = mapper  # CoordinateMapper instance
 
         self._fire_start = None   # monotonic timestamp (float or None)

@@ -43,21 +43,25 @@ class CoordinateMapper:
         """
         Convert centroid pixel (cx, cy) → (pan_angle, tilt_angle) in degrees.
 
+        Mapping:
+            - cx=0 (left edge)   → pan_min  (servo fully left)
+            - cx=frame_w (right) → pan_max  (servo fully right)
+            - cy=0 (top edge)    → tilt_max (servo tilts up)
+            - cy=frame_h (bot)   → tilt_min (servo tilts down)
+
         Returns:
             pan_angle  : horizontal servo angle (degrees)
             tilt_angle : vertical servo angle (degrees)
         """
-        # Normalise to [-0.5, +0.5] range
-        norm_x = (cx / self.frame_w) - 0.5   # positive → right
-        norm_y = (cy / self.frame_h) - 0.5   # positive → down
+        # Map pixel X linearly across the full pan range:
+        #   left edge  (cx=0)        → pan_min
+        #   right edge (cx=frame_w)  → pan_max
+        pan_angle = self.pan_min + (cx / self.frame_w) * (self.pan_max - self.pan_min)
 
-        # Scale by FOV: offset from centre (degrees)
-        pan_offset  =  norm_x * self.hfov
-        tilt_offset = -norm_y * self.vfov    # invert Y: pixel↓ = tilt up
-
-        # Centre angle is 90° (straight ahead)
-        pan_angle  = 90.0 + pan_offset
-        tilt_angle = 90.0 + tilt_offset
+        # Map pixel Y linearly across the full tilt range (inverted):
+        #   top edge (cy=0)       → tilt_max  (camera looks up → servo tilts up)
+        #   bottom   (cy=frame_h) → tilt_min  (camera looks down → servo tilts down)
+        tilt_angle = self.tilt_max - (cy / self.frame_h) * (self.tilt_max - self.tilt_min)
 
         # Clamp to safe servo range
         pan_angle  = max(self.pan_min,  min(self.pan_max,  pan_angle))
