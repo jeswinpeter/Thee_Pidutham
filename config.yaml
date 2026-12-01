@@ -28,7 +28,9 @@ communication:
 
 # --- Actuation / Confirmation Gate (Phase 2+) ---
 actuation:
-  confirmation_seconds: 4.0   # Seconds fire must be detected continuously before pump activates
+  confirmation_seconds: 1.5   # Seconds fire must be detected continuously before pump activates
+  pump_hold_seconds: 4.0      # Seconds pump stays ON once activated (handles flickering)
+  center_delay_seconds: 2.0   # Seconds to hold servo position after fire is lost before centering
 
 # --- Servo / Camera FOV (Phase 2+) ---
 targeting:

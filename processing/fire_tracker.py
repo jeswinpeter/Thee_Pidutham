@@ -52,10 +52,14 @@ class FireConfirmTracker:
             cfg = yaml.safe_load(f)
 
         act_cfg = cfg.get("actuation", {})
-        self.threshold: float = float(act_cfg.get("confirmation_seconds", 1.0))
+        self.threshold: float = float(act_cfg.get("confirmation_seconds", 1.5))
+        self.pump_hold_seconds: float = float(act_cfg.get("pump_hold_seconds", 3.0))
+        self.center_delay_seconds: float = float(act_cfg.get("center_delay_seconds", 2.0))
         self.mapper = mapper  # CoordinateMapper instance
 
         self._fire_start = None   # monotonic timestamp (float or None)
+        self._last_seen = None    # monotonic timestamp of last detection
+        self._pump_until = None   # monotonic timestamp until which pump stays ON
         self._confirmed: bool = False
         self._last_pan: float = 90.0
         self._last_tilt: float = 90.0
@@ -76,6 +80,7 @@ class FireConfirmTracker:
 
         if fire_present and best_detection is not None:
             # Fire is visible this frame
+            self._last_seen = now
             if self._fire_start is None:
                 self._fire_start = now  # start the clock
                 print(
@@ -98,6 +103,7 @@ class FireConfirmTracker:
                         f"ACTUATING pump + servos "
                         f"(pan={self._last_pan} deg, tilt={self._last_tilt} deg)"
                     )
+                self._pump_until = now + self.pump_hold_seconds
             else:
                 self._confirmed = False  # still counting down
 
@@ -109,16 +115,30 @@ class FireConfirmTracker:
             self._confirmed = False
             elapsed = 0.0
 
+        pump_on = self._pump_until is not None and now < self._pump_until
+        if not pump_on:
+            self._pump_until = None
+
+        in_center_delay = (
+            self._last_seen is not None
+            and (now - self._last_seen) < self.center_delay_seconds
+        )
+        hold_target = fire_present or pump_on or in_center_delay
+
         return {
-            "confirmed": self._confirmed,
-            "pan":       self._last_pan,
-            "tilt":      self._last_tilt,
-            "elapsed":   elapsed if fire_present else 0.0,
-            "threshold": self.threshold,
+            "confirmed":   self._confirmed,
+            "pump_on":     pump_on,
+            "hold_target": hold_target,
+            "pan":         self._last_pan,
+            "tilt":        self._last_tilt,
+            "elapsed":     elapsed if fire_present else 0.0,
+            "threshold":   self.threshold,
         }
 
     # ------------------------------------------------------------------
     def reset(self):
         """Manually reset the tracker (e.g., on shutdown)."""
         self._fire_start = None
+        self._last_seen  = None
+        self._pump_until = None
         self._confirmed  = False

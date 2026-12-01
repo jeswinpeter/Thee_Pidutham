@@ -103,19 +103,18 @@ def main():
             state = tracker.update(best is not None, best)
 
             if dispatcher is not None:
-                if state["confirmed"]:
-                    # Fire confirmed: aim servos + activate pump
+                if state["pump_on"]:
+                    # Fire confirmed (or within pump hold window): aim servos + pump ON
                     command = build_command(
                         state["pan"], state["tilt"], pump=True
                     )
-                elif best is not None:
-                    # Fire detected but not yet confirmed: track with servos,
-                    # keep pump OFF until the confirmation window completes
+                elif state["hold_target"]:
+                    # Fire detected or within centering delay: hold last servo aim, pump OFF
                     command = build_command(
                         state["pan"], state["tilt"], pump=False
                     )
                 else:
-                    command = safe_command()   # no fire: centre + pump off
+                    command = safe_command()   # no fire past delay: centre + pump off
 
                 dispatcher.send(command)
 
