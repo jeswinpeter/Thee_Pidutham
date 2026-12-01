@@ -62,7 +62,7 @@ const int PIN_PUMP_RELAY = 27;     // LOW = relay ON (active-low relay board)
 // Safety limits (degrees) — should mirror config.yaml → targeting
 const int PAN_MIN  =   0;
 const int PAN_MAX  = 180;
-const int TILT_MIN =  30;
+const int TILT_MIN =  90;
 const int TILT_MAX = 150;
 
 // Watchdog: return to safe state if no packet received within this window

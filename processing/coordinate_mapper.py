@@ -44,24 +44,29 @@ class CoordinateMapper:
         Convert centroid pixel (cx, cy) → (pan_angle, tilt_angle) in degrees.
 
         Mapping:
-            - cx=0 (left edge)   → pan_min  (servo fully left)
-            - cx=frame_w (right) → pan_max  (servo fully right)
-            - cy=0 (top edge)    → tilt_max (servo tilts up)
-            - cy=frame_h (bot)   → tilt_min (servo tilts down)
+            - cx=0 (left edge)   → pan_center + hfov/2  (inverted pan)
+            - cx=frame_w (right) → pan_center - hfov/2  (inverted pan)
+            - cy=0 (top edge)    → tilt_max             (servo tilts up)
+            - cy=frame_h/2       → 90°                  (level)
+            - cy>frame_h/2       → clamped to tilt_min  (90°, never tilts down)
 
         Returns:
             pan_angle  : horizontal servo angle (degrees)
             tilt_angle : vertical servo angle (degrees)
         """
-        # Map pixel X linearly across the full pan range:
-        #   left edge  (cx=0)        → pan_min
-        #   right edge (cx=frame_w)  → pan_max
-        pan_angle = self.pan_min + (cx / self.frame_w) * (self.pan_max - self.pan_min)
+        # Pan is inverted and scaled by camera_hfov (instead of full 0–180° range)
+        # so servo movement matches the camera's actual field of view:
+        #   left edge  (cx=0)        → 90 + hfov/2
+        #   centre     (cx=frame_w/2)→ 90
+        #   right edge (cx=frame_w)  → 90 - hfov/2
+        pan_center = (self.pan_min + self.pan_max) / 2.0
+        pan_angle = pan_center - ((cx / self.frame_w) - 0.5) * self.hfov
 
-        # Map pixel Y linearly across the full tilt range (inverted):
-        #   top edge (cy=0)       → tilt_max  (camera looks up → servo tilts up)
-        #   bottom   (cy=frame_h) → tilt_min  (camera looks down → servo tilts down)
-        tilt_angle = self.tilt_max - (cy / self.frame_h) * (self.tilt_max - self.tilt_min)
+        # Tilt preserves the original 120°/frame_h sensitivity (90° at centre,
+        # tilt_max at top edge), while clamping at tilt_min (90°) so it never
+        # tilts downward.
+        tilt_span = 2.0 * (self.tilt_max - 90.0)
+        tilt_angle = self.tilt_max - (cy / self.frame_h) * tilt_span
 
         # Clamp to safe servo range
         pan_angle  = max(self.pan_min,  min(self.pan_max,  pan_angle))

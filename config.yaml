@@ -23,7 +23,7 @@ communication:
   mode: "udp"           # "none" = Phase 1 (no hardware) | "udp" = Phase 2 WiFi | "serial" = wired
   serial_port: "auto"      # "auto" (auto-detects USB port) | Linux: "/dev/ttyUSB0" | Windows: "COM3"
   serial_baud: 115200
-  udp_ip: "10.181.39.142"  # IP of ESP32 actuator
+  udp_ip: "10.181.39.185"  # IP of ESP32 actuator
   udp_port: 5005
 
 # --- Actuation / Confirmation Gate (Phase 2+) ---
@@ -36,7 +36,7 @@ targeting:
   frame_height: 480        # Must match stream.height
   pan_min_angle: 0
   pan_max_angle: 180
-  tilt_min_angle: 30       # Limit tilt range to protect hardware
+  tilt_min_angle: 90       # Camera is above nozzle; tilt never goes down below 90°
   tilt_max_angle: 150
   camera_hfov: 60          # Horizontal field of view of camera (degrees)
   camera_vfov: 45          # Vertical field of view of camera (degrees)

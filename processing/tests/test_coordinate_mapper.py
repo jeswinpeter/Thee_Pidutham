@@ -36,12 +36,29 @@ def test_angles_clamped(mapper):
 
 
 def test_left_pixel_pans_left(mapper):
-    """Pixel left of centre → pan angle < 90°."""
+    """Pixel left of centre → inverted pan angle > 90°."""
     pan, _ = mapper.pixel_to_angles(100, 240)
-    assert pan < 90.0
+    assert pan > 90.0
 
 
 def test_right_pixel_pans_right(mapper):
-    """Pixel right of centre → pan angle > 90°."""
+    """Pixel right of centre → inverted pan angle < 90°."""
     pan, _ = mapper.pixel_to_angles(540, 240)
-    assert pan > 90.0
+    assert pan < 90.0
+
+
+def test_pan_uses_hfov_scale(mapper):
+    """Full frame width should span camera_hfov (60°), not 180°."""
+    pan_left, _ = mapper.pixel_to_angles(0, 240)
+    pan_right, _ = mapper.pixel_to_angles(640, 240)
+    assert abs((pan_left - pan_right) - mapper.hfov) < 0.2
+
+
+def test_tilt_never_goes_below_90_and_keeps_sensitivity(mapper):
+    """Tilt never goes below 90° and keeps 120°/frame_h sensitivity above 90°."""
+    _, tilt_top = mapper.pixel_to_angles(320, 0)
+    _, tilt_mid_up = mapper.pixel_to_angles(320, 120)
+    _, tilt_bottom = mapper.pixel_to_angles(320, 480)
+    assert tilt_top == 150.0
+    assert tilt_mid_up == 120.0
+    assert tilt_bottom == 90.0
