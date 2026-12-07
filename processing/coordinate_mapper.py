@@ -36,8 +36,10 @@ class CoordinateMapper:
         self.pan_max      = t["pan_max_angle"]
         self.tilt_min     = t["tilt_min_angle"]
         self.tilt_max     = t["tilt_max_angle"]
-        self.hfov         = t["camera_hfov"]
-        self.vfov         = t["camera_vfov"]
+        self.hfov            = t["camera_hfov"]
+        self.vfov            = t["camera_vfov"]
+        self.pan_left_scale  = float(t.get("pan_left_scale", 1.0))
+        self.pan_right_scale = float(t.get("pan_right_scale", 1.0))
 
     def pixel_to_angles(self, cx: int, cy: int) -> tuple[float, float]:
         """
@@ -60,7 +62,9 @@ class CoordinateMapper:
         #   centre     (cx=frame_w/2)→ 90
         #   right edge (cx=frame_w)  → 90 - hfov/2
         pan_center = (self.pan_min + self.pan_max) / 2.0
-        pan_angle = pan_center - ((cx / self.frame_w) - 0.5) * self.hfov
+        norm_x = (cx / self.frame_w) - 0.5
+        pan_scale = self.pan_right_scale if norm_x > 0 else self.pan_left_scale
+        pan_angle = pan_center - norm_x * self.hfov * pan_scale
 
         # Tilt preserves the original 120°/frame_h sensitivity (90° at centre,
         # tilt_max at top edge), while clamping at tilt_min (90°) so it never

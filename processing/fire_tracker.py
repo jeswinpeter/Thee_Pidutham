@@ -53,7 +53,7 @@ class FireConfirmTracker:
 
         act_cfg = cfg.get("actuation", {})
         self.threshold: float = float(act_cfg.get("confirmation_seconds", 1.5))
-        self.pump_hold_seconds: float = float(act_cfg.get("pump_hold_seconds", 3.0))
+        self.pump_hold_seconds: float = float(act_cfg.get("pump_hold_seconds", .5))
         self.center_delay_seconds: float = float(act_cfg.get("center_delay_seconds", 2.0))
         self.mapper = mapper  # CoordinateMapper instance
 

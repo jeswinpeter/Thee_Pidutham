@@ -48,10 +48,12 @@ def test_right_pixel_pans_right(mapper):
 
 
 def test_pan_uses_hfov_scale(mapper):
-    """Full frame width should span camera_hfov (60°), not 180°."""
+    """Full frame width should span camera_hfov scaled by left/right multipliers."""
     pan_left, _ = mapper.pixel_to_angles(0, 240)
     pan_right, _ = mapper.pixel_to_angles(640, 240)
-    assert abs((pan_left - pan_right) - mapper.hfov) < 0.2
+    expected_span = 0.5 * mapper.hfov * (mapper.pan_left_scale + mapper.pan_right_scale)
+    assert abs((pan_left - pan_right) - expected_span) < 0.2
+    assert (90.0 - pan_right) > (pan_left - 90.0)
 
 
 def test_tilt_never_goes_below_90_and_keeps_sensitivity(mapper):

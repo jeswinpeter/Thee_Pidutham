@@ -42,6 +42,8 @@ targeting:
   tilt_max_angle: 150
   camera_hfov: 60          # Horizontal field of view of camera (degrees)
   camera_vfov: 45          # Vertical field of view of camera (degrees)
+  pan_left_scale: 1.0      # Multiplier for left pan (>1.0 steers further left)
+  pan_right_scale: 1.2     # Multiplier for right pan (>1.0 steers further right)
 
 # --- Logging ---
 logging:
